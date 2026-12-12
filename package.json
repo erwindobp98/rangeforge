@@ -1,0 +1,15 @@
+{
+  "name": "rangeforge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Solana LP range and fee-vs-impermanent-loss planner, powered by CoinGecko API.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "test": "node --test",
+    "smoke": "node scripts/smoke.mjs"
+  }
+}
