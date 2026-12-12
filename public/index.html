@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RangeForge — Solana LP Range &amp; Fee-vs-IL Planner</title>
+<meta name="description" content="Plan a Solana concentrated-liquidity position: live CoinGecko pool data, exact impermanent-loss math, fee estimates and break-even days. Read-only.">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">RF</div>
+    <div>
+      <h1>RangeForge</h1>
+      <p>Solana LP range &amp; fee-vs-impermanent-loss planner</p>
+    </div>
+  </div>
+  <div class="top-meta">
+    <span id="modeBadge" class="badge badge-loading">LOADING</span>
+    <span id="fetchedAt" class="muted"></span>
+  </div>
+</header>
+
+<div id="fixtureWarning" class="warning" hidden></div>
+
+<main class="layout">
+  <section class="panel pools-panel" aria-label="Solana pools">
+    <div class="panel-head">
+      <h2>Solana pools</h2>
+      <div class="tabs" role="tablist">
+        <button data-source="trending" class="tab active">Trending</button>
+        <button data-source="deep" class="tab">Deepest</button>
+      </div>
+    </div>
+    <form id="searchForm" class="search">
+      <input id="searchInput" type="search" placeholder="Search pools or tokens on Solana…" aria-label="Search pools">
+      <button type="submit">Search</button>
+    </form>
+    <div class="table-wrap">
+      <table id="poolTable">
+        <thead><tr>
+          <th>Pool</th><th class="num">Price</th><th class="num">Reserve</th>
+          <th class="num">Vol 24h</th><th class="num">Turnover</th><th class="num">24h</th>
+        </tr></thead>
+        <tbody id="poolRows"><tr><td colspan="6" class="muted">Loading pools…</td></tr></tbody>
+      </table>
+    </div>
+    <p class="footnote">Turnover = 24h volume ÷ reserve. It drives the fee estimate: a pool that trades its whole reserve daily pays LPs far more than a deep, quiet pool — and usually moves more, too.</p>
+  </section>
+
+  <section class="panel planner-panel" aria-label="LP planner">
+    <div class="panel-head">
+      <h2 id="plannerTitle">Planner</h2>
+      <span id="sigmaBadge" class="chip" title="Daily volatility from hourly OHLCV log returns">σ —</span>
+    </div>
+    <p id="poolLinks" class="pool-links muted">Select a pool to plan a position.</p>
+
+    <div class="controls">
+      <label>Capital (USD) <output id="capitalOut"></output>
+        <input id="capital" type="range" min="100" max="20000" step="100" value="1000">
+      </label>
+      <label>Range width ± <output id="widthOut"></output>
+        <input id="width" type="range" min="2" max="60" step="1" value="15">
+      </label>
+      <label>Assumed fee tier
+        <select id="feeTier">
+          <option value="0.0001">0.01%</option>
+          <option value="0.0005">0.05%</option>
+          <option value="0.0025" selected>0.25%</option>
+          <option value="0.003">0.30%</option>
+          <option value="0.01">1.00%</option>
+        </select>
+      </label>
+      <label>Horizon (days) <output id="horizonOut"></output>
+        <input id="horizon" type="range" min="1" max="30" step="1" value="7">
+      </label>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <h3>Fee income vs impermanent loss</h3>
+    <div id="chart" class="chart" role="img" aria-label="Chart of impermanent loss in USD against price change, with fee income over the horizon"></div>
+    <p class="footnote" id="chartNote"></p>
+
+    <h3>Range presets — expected value over the horizon</h3>
+    <div id="presets" class="presets"></div>
+
+    <h3>Price scenarios</h3>
+    <div class="table-wrap">
+      <table id="scenarioTable">
+        <thead><tr>
+          <th class="num">Price move</th><th>In range</th><th class="num">Position</th>
+          <th class="num">HODL</th><th class="num">IL</th><th class="num">Break-even</th>
+        </tr></thead>
+        <tbody id="scenarioRows"></tbody>
+      </table>
+    </div>
+
+    <details class="assumptions">
+      <summary>Formulas &amp; assumptions — every number, traceable</summary>
+      <ul>
+        <li><strong>Impermanent loss</strong> uses exact concentrated-liquidity math for a symmetric range around entry (position value vs holding the entry assets). It is not the full-range approximation.</li>
+        <li><strong>Base fee/day</strong> = capital × (24h volume ÷ reserve) × assumed fee tier. Volume and reserve are live CoinGecko onchain figures for the selected pool; the fee tier is your assumption because CoinGecko does not publish each pool's tier.</li>
+        <li><strong>Concentrated fee/day</strong> multiplies the base fee by a damped capital-efficiency factor, sqrt(efficiency) capped at 6×. Pool reserve already contains other concentrated LPs, so the full theoretical multiplier would double-count; this is an estimate with a stated damping — not a promise.</li>
+        <li><strong>In-range probability</strong> is a lognormal approximation using daily volatility σ from the pool's last 72 hourly CoinGecko OHLCV candles. It values the end point of the horizon, not every path.</li>
+        <li><strong>Expected IL (1σ)</strong> averages the IL at a one-standard-deviation move over the horizon, capped at −50% / +100% so extreme-volatility pools cannot produce a loss figure larger than the capital at risk.</li>
+        <li><strong>Break-even days</strong> = |IL in USD| ÷ fee/day. Past volume does not guarantee future volume; fees stop accruing while price is outside your range.</li>
+        <li>Read-only planning tool. RangeForge never asks for a wallet, keys or signatures, and places no trades.</li>
+      </ul>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <span>Data by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> onchain API · Pool links open Solscan / GeckoTerminal · Built for the Superteam Long Tail hackathon (Trading track)</span>
+</footer>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
