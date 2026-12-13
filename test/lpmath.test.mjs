@@ -103,3 +103,19 @@ test("evaluateRange and recommendation are internally consistent", () => {
   const best = [...presets].sort((a, b) => b.expectedNetUsd - a.expectedNetUsd)[0];
   assert.equal(recommendedId, best.id);
 });
+
+// Regression: Vercel tree-shakes the server bundle, so /shared/lpmath.mjs
+// served from src/ lost every export except volatilityFromOhlcv and the
+// browser app died on import (stuck LOADING). The browser copy must be a
+// real static file under public/, byte-identical to src/.
+test("browser copy public/shared/lpmath.mjs is identical to src/lpmath.mjs", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const [src, pub] = await Promise.all([
+    readFile(new URL("../src/lpmath.mjs", import.meta.url), "utf8"),
+    readFile(new URL("../public/shared/lpmath.mjs", import.meta.url), "utf8"),
+  ]);
+  assert.equal(pub, src);
+  for (const name of ["entryHoldings", "evaluateRange", "impermanentLoss", "positionValue", "hodlValue", "rangeBounds", "recommendRanges", "scenarioTable"]) {
+    assert.match(pub, new RegExp(`export function ${name}\\b`), `missing export ${name}`);
+  }
+});
