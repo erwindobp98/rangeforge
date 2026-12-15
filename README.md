@@ -20,7 +20,22 @@ turnover, fetch timestamp, volatility source, and the full formula list.
 RangeForge is **read-only** — it never asks for a wallet, keys or signatures,
 and places no trades.
 
+## Screenshots
+
 ![RangeForge planner, live CoinGecko data](docs/screenshots/01-planner-live.png)
+
+*Planner on live CoinGecko data: fee estimate, impermanent-loss curve, range
+presets, and price scenarios for a selected Solana pool.*
+
+![RangeForge trending Solana pools](docs/screenshots/02-trending-pools.png)
+
+*Trending Solana pools ranked with price, reserve, 24h volume, and turnover,
+next to the planner for a high-volatility pool.*
+
+![RangeForge wide-range recommendation](docs/screenshots/03-wide-range.png)
+
+*Deepest pools view with a wide ±35% range recommendation, in-range
+probability, expected net value, and break-even comparison.*
 
 ## Quick start
 
